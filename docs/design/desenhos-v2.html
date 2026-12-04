@@ -1,0 +1,515 @@
+<title>Filchr Desenhos v2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: página de leitura com 10 telas em sequência. Dentro de cada tela, a "janela do app" (.m) usa as fontes do sistema e as larguras reais
+   (asa 56 pt, notch 190 pt, lista 460 pt); o resto da página usa Instrument Sans. Tema escuro fixo, como o produto. */
+:root{
+  --bg:#0d0e11; --surface:#15171c; --line:#262932; --fg:#e8eaf0; --muted:#9aa0ad; --dim:#6b7280;
+  /* cores do app (Theme.swift) */
+  --claude:#d9805f; --ok:#4ade80; --warn:#facc15; --bad:#f87171; --info:#60a5fa;
+  --sans:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;padding-inline:clamp(16px,4vw,48px);padding-block:40px 80px}
+main{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:60px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:0 0 12px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:0 0 6px;font-weight:600}
+h3{font-size:16px;margin:0 0 4px;font-weight:600}
+p{margin:0}
+.lead{color:var(--muted);font-size:17px;max-width:68ch}
+.note{color:var(--muted);font-size:14px;max-width:70ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--claude);margin-bottom:8px}
+section{display:flex;flex-direction:column;gap:18px;min-width:0;scroll-margin-top:70px}
+.index{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;display:flex;gap:6px;flex-wrap:wrap}
+.index a{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:3px 11px;background:var(--surface)}
+.index a:hover,.index a:focus-visible{color:var(--fg);border-color:var(--claude)}
+.fix{display:flex;gap:6px;flex-wrap:wrap}
+.fix span{font-family:var(--mono);font-size:11px;color:var(--ok);border:1px solid #1f4d33;border-radius:6px;padding:0 7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px;align-items:start}
+.cap{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.stagebox{background:radial-gradient(120% 100% at 50% 0%,#232632 0%,#101116 72%);border:1px solid var(--line);border-radius:14px;padding:0 14px 22px;overflow-x:auto;min-width:0}
+.stagebox .bar{height:24px;display:flex;justify-content:flex-end;gap:12px;align-items:center;font:11px var(--mono);color:var(--dim)}
+.stagebox .st{display:flex;justify-content:center}
+ul.pts{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);max-width:74ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--claude);color:var(--claude)}
+button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+
+/* ===== janela do app (mock fiel) ===== */
+.m{font:13px/1.35 -apple-system,"SF Pro Text",system-ui,sans-serif;color:#fff;background:#000;border:1px solid #1d1f25;border-top:0;position:relative;flex:none}
+.m .mono,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.m.closed{width:302px;height:34px;border-radius:0 0 18px 18px;display:grid;grid-template-columns:56px 190px 56px;align-items:center}
+.m.open{width:460px;border-radius:0 0 24px 24px;padding:0 12px 12px}
+.m.card{width:380px;border-radius:0 0 24px 24px;padding:0 14px 14px}
+.m.float{border:1px solid #23252c;border-radius:22px;box-shadow:0 14px 40px #000b;margin-top:10px}
+.notch{height:100%;border-inline:1px dashed #2a2d36;position:relative}
+.notch::after{content:"notch";position:absolute;inset:0;display:grid;place-items:center;font:9px var(--mono);color:#34373f}
+.w{display:flex;align-items:center;gap:4px;padding-inline:10px;position:relative;white-space:nowrap}
+.w.r{justify-content:flex-end}
+.more{position:absolute;top:2px;right:5px;font:9px ui-monospace,Menlo,monospace;color:#7d838f}
+.hdr{display:grid;grid-template-columns:1fr 190px 1fr;align-items:center;height:36px}
+.hdr.nn{grid-template-columns:1fr auto}
+.hl{display:flex;align-items:center;gap:8px;font-weight:600}
+.hr{display:flex;flex-direction:column;gap:2px;align-items:flex-end;font:10.5px ui-monospace,Menlo,monospace;color:#9aa0ad}
+.meter{display:flex;align-items:center;gap:6px}
+.meter i{display:block;width:44px;height:4px;background:#2a2d33;border-radius:2px;position:relative}
+.meter i b{position:absolute;inset:0 auto 0 0;background:#c9ced8;border-radius:2px}
+.gear{width:24px;height:24px;border-radius:50%;background:#1b1c20;display:grid;place-items:center;color:#9aa0ad}
+.tabs{display:flex;gap:4px;background:#121316;border-radius:12px;padding:4px;margin-bottom:8px}
+.tab{flex:none;display:flex;align-items:center;gap:6px;border:0;background:none;border-radius:9px;padding:7px 11px;color:#8a8f99;font:inherit;font-size:12.5px;cursor:pointer;position:relative}
+.tab[aria-selected="true"]{background:#3a3b40;color:#fff;flex:1;justify-content:center}
+.tab .lb{display:none}.tab[aria-selected="true"] .lb{display:inline}
+.tab .pin{position:absolute;top:2px;right:3px}
+.body{display:flex;flex-direction:column;gap:6px}
+.r{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;background:#121212;border-radius:14px;padding:10px 12px;min-height:54px}
+.r.need{background:#231510}
+.r .t{font-weight:600;display:flex;gap:6px;align-items:center}
+.r .d{font:11.5px ui-monospace,"SF Mono",Menlo,monospace;color:#8f949e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r .tm{font:11px ui-monospace,Menlo,monospace;color:#7d838f;white-space:nowrap}
+.ag{display:inline-flex;align-items:center;gap:3px;font:10px ui-monospace,Menlo,monospace;color:#aab0bb;background:#1c1d22;border-radius:5px;padding:0 5px}
+.ag svg{width:10px;height:10px}
+.actions{display:flex;align-items:center;gap:20px}
+.circ{display:grid;place-items:center;border-radius:50%;border:0;font-size:15px;font-weight:700}
+.circ.no{width:40px;height:40px;background:#3a1b1b;color:var(--bad);font-size:17px}
+.circ.yes{width:40px;height:40px;background:#1f4d33;color:var(--ok);font-size:17px}
+.kbd{display:block;text-align:center;font:9px ui-monospace,Menlo,monospace;color:#6b7280;margin-top:3px}
+.txtbtn{font:inherit;font-size:12px;font-weight:600;border:1px solid #33363d;background:#1a1b20;color:#fff;border-radius:9px;padding:6px 12px}
+.txtbtn.p{background:#fff;color:#000;border-color:#fff}
+.link{font-size:11.5px;color:#9aa0ad;text-decoration:underline;text-underline-offset:2px}
+.sico{width:16px;height:16px;flex:none}
+.sico.work{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sico.work{animation:none}}
+.cov{width:38px;height:38px;border-radius:8px;background:linear-gradient(135deg,#f59e0b,#be185d 60%,#6d28d9)}
+.bars{display:flex;gap:2px;align-items:flex-end;height:11px}.bars i{width:2.5px;background:#e11d48;border-radius:1px}
+.field{background:#0c0d10;border:1px solid #23252c;border-radius:10px;padding:9px 11px;font-size:13px;min-height:62px}
+.cursor{display:inline-block;width:1.5px;height:13px;background:var(--claude);vertical-align:-2px}
+.menu{background:#14161b;border:1px solid #2a2d36;border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.menu div{padding:6px 9px;border-radius:7px;display:flex;justify-content:space-between;gap:12px}
+.menu .off{color:#5b606b}.menu .off small{color:#5b606b}
+.menu small{font:10.5px ui-monospace,Menlo,monospace;color:#8f949e}
+.pv{display:flex;align-items:center;gap:8px;border:1px dashed #3d4a66;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--info)}
+.log{background:#0c0d10;border:1px solid #23252c;border-radius:10px;padding:8px 10px;font:10.5px/1.5 ui-monospace,Menlo,monospace;color:#aab0bb}
+.log mark{background:#3a2a10;color:var(--warn);border-radius:3px;padding:0 3px}
+.chk{display:inline-flex;align-items:center;gap:4px;font:10.5px ui-monospace,Menlo,monospace;color:#c9ced8;border:1px solid #2a2d36;border-radius:6px;padding:1px 7px}
+.win{background:#1b1c21;border:1px solid #2a2d36;border-radius:12px;width:min(100%,640px);overflow:hidden;font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;color:#fff}
+.win .tb{display:flex;gap:6px;padding:10px 12px;background:#202127}.win .tb i{width:11px;height:11px;border-radius:50%;background:#3a3c44}
+.win h5{margin:0;padding:12px 16px 4px;font:600 11px ui-monospace,Menlo,monospace;color:#8f949e;letter-spacing:.06em;text-transform:uppercase}
+.setrow{display:grid;grid-template-columns:18px 1fr auto auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid #272a31}
+.setrow:first-of-type{border-top:0}
+.sw{width:34px;height:20px;border-radius:99px;background:#3a3c44;position:relative}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#aeb2bb}
+.sw.on{background:#32d74b}.sw.on::after{left:16px;background:#fff}
+.pro{font:10px ui-monospace,Menlo,monospace;border:1px solid var(--claude);color:var(--claude);border-radius:99px;padding:0 7px}
+.warnt{font:11px ui-monospace,Menlo,monospace;color:var(--warn)}
+.grip{color:#5b606b;font-family:ui-monospace,Menlo,monospace;cursor:grab}
+.key{font:11px ui-monospace,Menlo,monospace;border:1px solid #3a3c44;border-bottom-width:2px;border-radius:5px;padding:1px 7px;color:#c9ced8}
+.empty{background:#121212;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
+.empty .g{width:30px;height:30px;border-radius:9px;background:#1c1d22;display:grid;place-items:center;color:#8f949e}
+.empty b{font-size:13px}.empty span{font-size:12px;color:#8f949e}
+.leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.leg>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.leg .big{display:flex;align-items:center;gap:10px;font-weight:600}
+.leg .big svg{width:26px;height:26px}
+.gs{filter:grayscale(1)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+td.id{font-family:var(--mono);font-size:12px;color:var(--claude);white-space:nowrap}
+td a{color:var(--info);text-decoration:none}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tw table{min-width:620px}
+.ruler{display:flex;font:9.5px var(--mono);color:var(--dim);margin-top:6px;width:302px}
+.ruler div{border-top:1px solid #3a3d46;padding-top:2px;text-align:center}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <!-- estados: cor + forma -->
+  <symbol id="s-need" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#d9805f"/><path d="M8 4v5" stroke="#1a0f0a" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="#1a0f0a"/></symbol>
+  <symbol id="s-work" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#60a5fa" stroke-opacity=".28" stroke-width="2"/><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="s-done" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="#4ade80" stroke-width="1.6"/><path d="M5 8.2l2.2 2.2L11 6" fill="none" stroke="#4ade80" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="s-err" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#f87171"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#1a0a0a" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <!-- identidade de agente: glifos neutros (provisórios) -->
+  <symbol id="g-claude" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8L3.8 12.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="g-codex" viewBox="0 0 16 16"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-gemini" viewBox="0 0 16 16"><path d="M8 1.5c.6 3.6 2.9 5.9 6.5 6.5-3.6.6-5.9 2.9-6.5 6.5C7.4 10.9 5.100 8.600 1.500 8 5.100 7.400 7.400 5.100 8 1.500z" fill="currentColor"/></symbol>
+  <!-- módulos -->
+  <symbol id="m-now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></symbol>
+  <symbol id="m-agents" viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 18h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="m-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="18" r="2.5" fill="currentColor"/><circle cx="17" cy="16" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="m-notes" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="m-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="m-ci" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8.5v7M17 11.5c0 3-4 3-8.5 5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="m-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="m-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</defs>
+</svg>
+
+<main>
+<header>
+  <div class="eyebrow">Filchr · fase 0 · desenhos v2</div>
+  <h1>Os desenhos refeitos a partir da revisão</h1>
+  <p class="lead">Dez telas, agora com as larguras reais do app (asa de 56 pt, notch de 190 pt, lista de 460 pt), as fontes do sistema, os círculos ✕ ✓ do app e um vocabulário de estados com cor e forma. Cada tela diz quais pontos da revisão resolve.</p>
+</header>
+
+<nav class="index" aria-label="Telas">
+  <a href="#t1">1 Estados</a><a href="#t2">2 Pílula fechada</a><a href="#t3">3 Alertas</a><a href="#t4">4 Pílula aberta</a><a href="#t5">5 Notas</a>
+  <a href="#t6">6 Lembretes</a><a href="#t7">7 CI</a><a href="#t8">8 Sem notch</a><a href="#t9">9 Ajustes</a><a href="#t10">10 Vazios e erros</a><a href="#mapa">Mapa</a>
+</nav>
+
+<!-- ============ 1 · ESTADOS ============ -->
+<section id="t1">
+  <div><div class="eyebrow">Tela 1 · fundação</div><h2>Estados com cor e forma, identidade neutra</h2>
+  <p class="note">Quatro estados, e só eles usam cor. O agente ou módulo é identificado por um glifo cinza. Informação que não é estado (reunião, nota, música) fica neutra.</p></div>
+  <div class="fix"><span>E1</span><span>E2</span><span>M2</span></div>
+  <div class="leg">
+    <div><div class="big"><svg><use href="#s-need"/></svg>Precisa de você</div><div class="note">Aprovação, pergunta, pedido do Claude. Círculo laranja com ponto de exclamação.</div></div>
+    <div><div class="big"><svg class="sico work" style="width:26px;height:26px"><use href="#s-work"/></svg>Trabalhando</div><div class="note">Arco azul girando (parado se "reduzir movimento" estiver ligado).</div></div>
+    <div><div class="big"><svg><use href="#s-done"/></svg>Concluído</div><div class="note">Círculo verde vazado com um visto.</div></div>
+    <div><div class="big"><svg><use href="#s-err"/></svg>Erro</div><div class="note">Quadrado vermelho com X. É o único estado de forma quadrada.</div></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="cap">Teste em tons de cinza</div>
+      <div class="leg gs" style="grid-template-columns:repeat(4,1fr)">
+        <div style="padding:10px"><div class="big" style="justify-content:center"><svg><use href="#s-need"/></svg></div></div>
+        <div style="padding:10px"><div class="big" style="justify-content:center"><svg><use href="#s-work"/></svg></div></div>
+        <div style="padding:10px"><div class="big" style="justify-content:center"><svg><use href="#s-done"/></svg></div></div>
+        <div style="padding:10px"><div class="big" style="justify-content:center"><svg><use href="#s-err"/></svg></div></div>
+      </div>
+      <p class="note" style="margin-top:8px">Sem cor, os quatro continuam diferentes pela forma.</p>
+    </div>
+    <div>
+      <div class="cap">Identidade de agente e módulo (glifos provisórios)</div>
+      <div class="leg" style="grid-template-columns:repeat(3,1fr)">
+        <div style="align-items:center;color:#aab0bb"><svg width="26" height="26"><use href="#g-claude"/></svg><span class="note">Claude</span></div>
+        <div style="align-items:center;color:#aab0bb"><svg width="26" height="26"><use href="#g-codex"/></svg><span class="note">Codex</span></div>
+        <div style="align-items:center;color:#aab0bb"><svg width="26" height="26"><use href="#g-gemini"/></svg><span class="note">Gemini</span></div>
+      </div>
+      <p class="note" style="margin-top:8px">A cor de marca deixa de existir dentro do app. A estrela do Claude vira cinza e só ganha cor quando o estado exige.</p>
+    </div>
+  </div>
+  <div class="cap">Uso do limite, com rótulo e cor só quando importa</div>
+  <div class="stagebox"><div class="bar"></div><div class="st"><div class="m open" style="padding-bottom:6px"><div class="hdr"><div class="hl"></div><div></div>
+    <div class="hr"><div class="meter">5h <i><b style="width:62%"></b></i> 62%</div><div class="meter">7d <i><b style="width:43%"></b></i> 43%</div></div></div></div></div></div>
+  <ul class="pts"><li>Neutro até 85%. De 85% em diante a barra e o número ficam vermelhos (hoje o amarelo começa em 50%).</li><li>Ao passar o mouse: "janela de 5 horas · reinicia em 2h17". O número no rótulo é o que falta, não o que passou. <b style="color:var(--fg)">E4</b></li></ul>
+</section>
+
+<!-- ============ 2 · FECHADA ============ -->
+<section id="t2">
+  <div><div class="eyebrow">Tela 2</div><h2>Pílula fechada, na largura real</h2>
+  <p class="note">Cada asa tem 56 pt. Cabe um glifo e até três caracteres. A asa direita mostra o alerta mais importante e um "+N" quando há outros.</p></div>
+  <div class="fix"><span>M1</span><span>M8</span><span>E9</span><span>E1</span></div>
+  <div class="stagebox"><div class="bar"><span>Filchr</span><span>qua 30 set  20:42</span></div><div class="st" style="flex-direction:column;align-items:center">
+    <div class="m closed" id="closed" aria-live="polite"></div>
+    <div class="ruler"><div style="width:56px">56</div><div style="width:190px">notch 190</div><div style="width:56px">56</div></div>
+  </div>
+  <div class="chips" id="scen" style="margin-top:16px;justify-content:center"></div></div>
+  <div class="grid">
+    <div><h3>Ordem de prioridade (padrão)</h3>
+    <ol class="pts" id="prio" style="margin-top:8px"></ol></div>
+    <ul class="pts"><li>A esquerda é sempre dos agentes: glifo do que está mais urgente e o número de sessões (antes era só a estrela).</li><li>Informação que não é estado (reunião, música, uso) é branca ou da cor da capa.</li><li>"+2" na ponta da asa avisa que há mais alertas esperando. Eles aparecem como cartões na tela 3.</li></ul>
+  </div>
+</section>
+
+<!-- ============ 3 · ALERTAS ============ -->
+<section id="t3">
+  <div><div class="eyebrow">Tela 3</div><h2>Cartão de alerta: o estado "mini" para qualquer módulo</h2>
+  <p class="note">Aprovações já usam este cartão. Agora qualquer módulo pode pedir um: título, detalhe e uma ação. Mesma posição dos botões em todos, e o nome de quem pede sempre visível.</p></div>
+  <div class="fix"><span>E3</span><span>M1</span><span>M3</span><span>M5</span><span>E7</span></div>
+  <div class="grid">
+    <div><div class="cap">Aprovação de comando</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:-4px"><span class="ag"><svg><use href="#g-claude"/></svg>Claude Code · agent-notch</span><span class="mono" style="font-size:10.5px;color:#8f949e">1 de 2 na fila</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px">
+          <div class="mono" style="font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">npm test -- --watch=false</div>
+          <div class="actions"><div><button class="circ no" aria-label="Negar">✕</button><span class="kbd">⌃⌘N</span></div><div><button class="circ yes" aria-label="Aprovar">✓</button><span class="kbd">⌃⌘Y</span></div></div></div>
+        <div style="margin-top:6px"><span class="link">Sempre permitir "npm test"</span></div>
+      </div></div></div>
+    </div>
+    <div><div class="cap">Comando arriscado</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:-4px"><span class="ag"><svg><use href="#g-codex"/></svg>Codex · api-gateway</span><span class="mono" style="font-size:10.5px;color:#8f949e">1 de 1</span></div>
+        <div class="mono" style="font-size:12px;margin-top:8px;color:var(--claude)">⚠ rm -rf ~/projetos/api-gateway/.build &amp;&amp; …</div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px"><button class="circ no" aria-label="Negar">✕</button><button class="txtbtn p">Ver comando completo</button></div>
+        <div class="mono" style="font-size:10px;color:#6b7280;margin-top:6px">Comandos arriscados nunca são aprovados daqui, como hoje.</div>
+      </div></div></div>
+    </div>
+    <div><div class="cap">Pedido do Claude: criar lembrete</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:-4px"><span class="ag"><svg><use href="#g-claude"/></svg>Claude Code · filchr</span><span class="ag"><svg><use href="#m-cal"/></svg>Lembretes</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px">
+          <div><div style="font-weight:600">Criar um lembrete</div><div class="mono" style="font-size:11.5px;color:#8f949e">"Rodar a migração" · hoje, 18:00</div></div>
+          <div class="actions"><div><button class="circ no">✕</button><span class="kbd">⌃⌘N</span></div><div><button class="circ yes">✓</button><span class="kbd">⌃⌘Y</span></div></div></div>
+      </div></div></div>
+    </div>
+    <div><div class="cap">Reunião em 12 min</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:-2px">
+          <div style="display:flex;gap:10px;align-items:center"><svg width="20" height="20" style="color:#c9ced8"><use href="#m-cal"/></svg><div><div style="font-weight:600">Daily do time · 10:00</div><div class="mono" style="font-size:11.5px;color:#8f949e">começa em 12 min · Meet</div></div></div>
+          <div class="actions" style="gap:8px"><button class="txtbtn">Depois</button><button class="txtbtn p">Entrar</button></div></div>
+      </div></div></div>
+    </div>
+    <div><div class="cap">CI falhou</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:-2px">
+          <div style="display:flex;gap:10px;align-items:center"><svg class="sico" style="width:20px;height:20px"><use href="#s-err"/></svg><div><div style="font-weight:600">PR #42 · feat/notes-module</div><div class="mono" style="font-size:11.5px;color:#8f949e">lint falhou · sessão filchr</div></div></div>
+          <div class="actions" style="gap:8px"><button class="txtbtn p">Enviar ao Claude…</button></div></div>
+      </div></div></div>
+    </div>
+    <div><div class="cap">Concluído</div>
+      <div class="stagebox"><div class="bar"></div><div class="st"><div class="m card">
+        <div class="hdr" style="grid-template-columns:1fr 1fr;height:34px"><div></div><div></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:-2px">
+          <div style="display:flex;gap:10px;align-items:center"><svg class="sico" style="width:20px;height:20px"><use href="#s-done"/></svg><div><div style="font-weight:600">docs-site <span class="ag"><svg><use href="#g-gemini"/></svg>Gemini</span></div><div class="mono" style="font-size:11.5px;color:#8f949e">14 testes passando · agora</div></div></div>
+          <button class="txtbtn">Abrir</button></div>
+      </div></div></div>
+    </div>
+  </div>
+  <ul class="pts"><li><b style="color:var(--fg)">Fila visível (M3):</b> só o pedido da vez tem botões; "1 de 2" avisa que há outro esperando.</li><li><b style="color:var(--fg)">Aprovar mais seguro (E3):</b> ✕ e ✓ do mesmo tamanho, afastados 20 pt (a cor e o símbolo já separam os dois); atalhos globais configuráveis (a janela não ativa o app); "Sempre permitir" abre uma confirmação e vira regra automática.</li><li><b style="color:var(--fg)">Quem pede (E3):</b> o agente aparece em todo cartão, importante com Claude, Codex e Gemini juntos.</li></ul>
+</section>
+
+<!-- ============ 4 · ABERTA ============ -->
+<section id="t4">
+  <div><div class="eyebrow">Tela 4</div><h2>Pílula aberta com módulos</h2>
+  <p class="note">Um cabeçalho fixo, uma faixa de abas e conteúdo. Todas as linhas seguem a mesma regra: estado, nome, detalhe e, à direita, o tempo e só uma ação, quando houver. Clique nas abas.</p></div>
+  <div class="fix"><span>E2</span><span>E4</span><span>E5</span><span>E6</span><span>E7</span><span>E8</span><span>M6</span><span>M12</span></div>
+  <div class="stagebox"><div class="bar"><span>Filchr</span><span>qua 30 set  20:42</span></div><div class="st"><div class="m open" id="open"></div></div></div>
+  <ul class="pts"><li><b style="color:var(--fg)">Um cabeçalho (E5):</b> mostra o resumo e o uso, e não muda com a aba. Não repete o nome do módulo escolhido.</li><li><b style="color:var(--fg)">"Agora" (E6):</b> substitui "Mesclado", com tudo ordenado pela mesma prioridade da pílula fechada.</li><li><b style="color:var(--fg)">Colunas fixas (E7):</b> tempo relativo à direita ("há 31 min"). O botão do terminal aparece só ao passar o mouse, exceto quando é a ação principal ("Responda no terminal").</li><li><b style="color:var(--fg)">Abas (M12):</b> a ativa mostra o nome, as outras mostram o ícone com dica; um indicador de forma (não um número colorido) avisa quando há algo que pede você. Em 460 pt cabem seis módulos.</li></ul>
+</section>
+
+<!-- ============ 5 · NOTAS ============ -->
+<section id="t5">
+  <div><div class="eyebrow">Tela 5</div><h2>Editar nota e enviar ao Claude</h2>
+  <p class="note">O editor fica limpo: sem escolher prazo a cada nota. O menu de envio só oferece quem pode receber agora, e explica por que os outros não podem.</p></div>
+  <div class="fix"><span>M4</span><span>M7</span></div>
+  <div class="stagebox"><div class="bar"></div><div class="st"><div class="m open">
+    <div class="hdr" style="height:36px"><div class="hl" style="color:#9aa0ad;font-weight:500">← Notas</div><div></div><div class="hr">salva sozinha</div></div>
+    <div class="field">Ligar para o contador sobre a nota fiscal de setembro e pedir a segunda via<span class="cursor"></span></div>
+    <div class="mono" style="font-size:11px;color:#6b7280;margin:8px 0 10px">expira em 7 dias · padrão dos Ajustes</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+      <button class="txtbtn">Fixar</button><button class="txtbtn">Criar lembrete</button><button class="txtbtn" aria-label="Mais opções">⋯</button>
+      <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:230px"><button class="txtbtn p" style="align-self:flex-start">Enviar ao Claude ▾</button>
+        <div class="menu">
+          <div><span>Claude Code · api-gateway</span><small>pronto</small></div>
+          <div class="off"><span>Claude Code · filchr</span><small>aguardando aprovação</small></div>
+          <div class="off"><span>Codex · docs-site</span><small>não recebe texto</small></div>
+        </div></div>
+    </div>
+  </div></div></div>
+  <div class="cap" style="margin-top:4px">Menu ⋯ (prazo só desta nota)</div><div class="stagebox" style="padding:12px 14px"><div class="menu m" style="max-width:280px;background:#14161b"><div><span>Expirar em 1 hora</span></div><div><span>Expirar hoje</span></div><div style="background:#1f2229"><span>7 dias</span><small>padrão</small></div><div><span>Personalizar…</span></div></div></div>
+  <ul class="pts"><li>Prazo padrão nos Ajustes (7 dias). Para mudar só desta nota, o menu ⋯. Para nunca expirar, use Fixar.</li><li>Quem não pode receber aparece apagado, com o motivo em vez de sumir: assim ninguém se pergunta onde está a sessão.</li><li>O Codex e o Gemini só leem por enquanto, já que o canal para escrever é do Claude Code.</li></ul>
+</section>
+
+<!-- ============ 6 · LEMBRETES ============ -->
+<section id="t6">
+  <div><div class="eyebrow">Tela 6</div><h2>Criar lembrete a partir do texto</h2>
+  <p class="note">Escreva do jeito que fala. O app entende a data e mostra o que vai criar antes de criar.</p></div>
+  <div class="fix"><span>M5</span><span>M7</span></div>
+  <div class="stagebox"><div class="bar"></div><div class="st"><div class="m open">
+    <div class="hdr" style="height:36px"><div class="hl" style="color:#9aa0ad;font-weight:500">← Agenda</div><div></div><div class="hr">hoje · 3 eventos</div></div>
+    <div class="field">amanhã 15h ligar para o João<span class="cursor"></span></div>
+    <div class="pv" style="margin-top:8px"><svg width="14" height="14"><use href="#m-cal"/></svg><span>Lembrete · quinta, 1 out · 15:00 · "ligar para o João"</span><button class="txtbtn p" style="margin-left:auto">Criar</button></div>
+    <div class="cap" style="margin:14px 0 6px;color:#6b7280">Lembretes de hoje</div>
+    <div class="body">
+      <div class="r" style="grid-template-columns:18px 1fr auto"><svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg><div><div class="t">Enviar relatório</div><div class="d">17:00 · criado pelo Claude</div></div><span class="ag"><svg><use href="#g-claude"/></svg>Claude</span></div>
+      <div class="r" style="grid-template-columns:18px 1fr auto"><svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg><div><div class="t">Rodar a migração</div><div class="d">18:00 · criado pelo Claude</div></div><span class="ag"><svg><use href="#g-claude"/></svg>Claude</span></div>
+    </div>
+  </div></div></div>
+  <ul class="pts"><li>Quando o Claude pede para criar um lembrete, o pedido chega como cartão de alerta (tela 3), não dentro desta aba.</li><li>A etiqueta "Claude" fica cinza: indica a origem, não o estado.</li></ul>
+</section>
+
+<!-- ============ 7 · CI ============ -->
+<section id="t7">
+  <div><div class="eyebrow">Tela 7</div><h2>Enviar o log de um CI com falha (GitHub ou Azure)</h2>
+  <p class="note">Antes de mandar, você vê o destino e o trecho. Valores que parecem segredos são ocultados e destacados.</p></div>
+  <div class="fix"><span>M10</span><span>M7</span></div>
+  <div class="stagebox"><div class="bar"></div><div class="st"><div class="m open">
+    <div class="hdr" style="height:36px"><div class="hl" style="color:#9aa0ad;font-weight:500">← CI</div><div></div><div class="hr">PR #42</div></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><svg class="sico"><use href="#s-err"/></svg><b>lint falhou</b><span class="chk">filchr · feat/notes-module</span></div>
+    <div class="cap" style="color:#6b7280;margin-bottom:4px">Destino</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><span class="ag" style="padding:3px 9px"><svg><use href="#g-claude"/></svg>Claude Code · filchr</span><span class="mono" style="font-size:10.5px;color:#6b7280;align-self:center">única sessão neste repositório</span></div>
+    <div class="log">src/notes/Store.swift:41:9: error: unused variable 'draft'<br>src/notes/Store.swift:88:1: error: line is 143 characters<br>env: GITHUB_TOKEN=<mark>••••••••• (ocultado)</mark><br>Process completed with exit code 1.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="mono" style="font-size:10.5px;color:#6b7280">últimas 40 linhas · 1 segredo ocultado</span><span style="display:flex;gap:8px"><button class="txtbtn">Cancelar</button><button class="txtbtn p">Enviar</button></span></div>
+  </div></div></div>
+</section>
+
+<!-- ============ 8 · SEM NOTCH ============ -->
+<section id="t8">
+  <div><div class="eyebrow">Tela 8</div><h2>Mac sem notch</h2>
+  <p class="note">O cabeçalho some o vão do notch e vira uma única linha. Como você não tem uma segunda tela, o app terá uma opção de teste que força este modo no seu MacBook (tela 9).</p></div>
+  <div class="fix"><span>M9</span></div>
+  <div class="grid">
+    <div><div class="cap">Fechada</div><div class="stagebox"><div class="bar"><span>Filchr</span><span>qua 30 set  20:42</span></div><div class="st">
+      <div class="m float" style="width:186px;height:34px;display:flex;align-items:center;justify-content:space-between;padding-inline:14px"><span style="display:flex;gap:5px;align-items:center;color:#aab0bb"><svg width="14" height="14"><use href="#g-claude"/></svg><span class="mono" style="font-size:12px;color:#fff">3</span></span><span style="display:flex;gap:5px;align-items:center"><svg class="sico"><use href="#s-need"/></svg><span class="mono" style="font-size:12px">2</span></span></div></div></div></div>
+    <div><div class="cap">Aberta pelo atalho</div><div class="stagebox"><div class="bar"><span>Filchr</span><span>qua 30 set  20:42</span></div><div class="st">
+      <div class="m open float" style="padding-top:8px"><div class="hdr nn"><div class="hl"><svg width="14" height="14" style="color:#aab0bb"><use href="#g-claude"/></svg>3 sessões<span class="gear"><svg width="13" height="13"><use href="#m-gear"/></svg></span></div><div class="hr" style="flex-direction:row;gap:10px"><div class="meter">5h <i><b style="width:62%"></b></i> 62%</div></div></div>
+      <div class="body"><div class="r need"><svg class="sico"><use href="#s-need"/></svg><div><div class="t">agent-notch <span class="ag"><svg><use href="#g-claude"/></svg>Claude</span></div><div class="d">Bash: npm test</div></div><div class="actions" style="gap:10px"><button class="circ no" style="width:34px;height:34px">✕</button><button class="circ yes" style="width:34px;height:34px">✓</button></div></div></div></div></div></div></div>
+  </div>
+  <ul class="pts"><li>Fechada, só aparece quando há algo para mostrar.</li><li>Atalho padrão <span class="key">⌃⌥ Espaço</span>, configurável. ⌥ Espaço fica de fora porque Raycast, Alfred e outros já usam.</li><li>Pode ser arrastada, e o app lembra onde você a deixou.</li></ul>
+</section>
+
+<!-- ============ 9 · AJUSTES ============ -->
+<section id="t9">
+  <div><div class="eyebrow">Tela 9</div><h2>Ajustes: módulos, alertas e atalhos</h2>
+  <p class="note">A prioridade pertence aos tipos de alerta, não aos módulos. Atalhos avisam de conflito. O modo sem notch pode ser forçado para teste.</p></div>
+  <div class="fix"><span>M9</span><span>M1</span></div>
+  <div class="win">
+    <div class="tb"><i></i><i></i><i></i></div>
+    <h5>Módulos</h5>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#m-agents"/></svg><div><b>Agentes · Claude Code</b><div class="note" style="font-size:12px">Sessões, aprovação, conversa</div></div><span></span><span class="sw on"></span></div>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#m-music"/></svg><div><b>Música · Spotify</b><div class="note" style="font-size:12px">Capa, controles, letra</div></div><span></span><span class="sw on"></span></div>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#m-notes"/></svg><div><b>Notas</b><div class="note" style="font-size:12px">Texto temporário, ligado ao Claude</div></div><span></span><span class="sw on"></span></div>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#m-cal"/></svg><div><b>Agenda e lembretes</b><div class="note" style="font-size:12px">Próxima reunião, criar lembretes</div></div><span class="warnt">falta permissão · Conceder</span><span class="sw"></span></div>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#g-codex"/></svg><div><b>Agentes · Codex e Gemini</b><div class="note" style="font-size:12px">Mais agentes na mesma lista</div></div><span class="pro">PRO</span><span class="sw"></span></div>
+    <div class="setrow"><svg width="16" height="16" style="color:#aab0bb"><use href="#m-ci"/></svg><div><b>Repositórios e CI</b><div class="note" style="font-size:12px">GitHub e Azure DevOps: PRs, pipelines e testes por sessão</div></div><span class="pro">PRO</span><span class="sw"></span></div>
+    <h5>Notas</h5>
+    <div class="setrow"><span></span><div><b>Prazo padrão</b><div class="note" style="font-size:12px">Notas novas expiram depois deste tempo. Fixadas nunca expiram.</div></div><span class="key">7 dias ▾</span><span></span></div>
+    <div class="setrow"><span></span><div><b>Guardar apagadas por</b><div class="note" style="font-size:12px">Notas expiradas ficam em "Apagadas recentemente" antes de sumir de vez.</div></div><span class="key">7 dias ▾</span><span></span></div>
+    <div class="setrow"><span></span><div>Nova nota</div><span class="key">⌘N</span><span></span></div>
+    <h5>Prioridade dos alertas</h5>
+    <div class="setrow"><svg width="16" height="16" style="color:#6b7280"><use href="#m-lock"/></svg><div><b>Pedidos de aprovação</b><div class="note" style="font-size:12px">Sempre em primeiro. Não pode ser movido.</div></div><span></span><span></span></div>
+    <div class="setrow"><span class="grip">⋮⋮</span><div>Erro de CI ou de agente</div><span></span><span></span></div>
+    <div class="setrow"><span class="grip">⋮⋮</span><div>Reunião em menos de 15 min</div><span></span><span></span></div>
+    <div class="setrow"><span class="grip">⋮⋮</span><div>Concluído e ainda não visto</div><span></span><span></span></div>
+    <div class="setrow"><span class="grip">⋮⋮</span><div>Música</div><span></span><span></span></div>
+    <h5>Atalhos</h5>
+    <div class="setrow"><span></span><div>Aprovar</div><span class="key">⌃⌘Y</span><span></span></div>
+    <div class="setrow"><span></span><div>Negar</div><span class="key">⌃⌘N</span><span></span></div>
+    <div class="setrow"><span></span><div>Abrir a pílula</div><span class="key">⌃⌥ Espaço</span><span class="warnt">livre</span></div>
+    <h5>Avançado</h5>
+    <div class="setrow"><span></span><div><b>Simular Mac sem notch</b><div class="note" style="font-size:12px">Só para testar o modo flutuante neste Mac</div></div><span></span><span class="sw"></span></div>
+  </div>
+</section>
+
+<!-- ============ 10 · VAZIOS E ERROS ============ -->
+<section id="t10">
+  <div><div class="eyebrow">Tela 10</div><h2>Estados vazios, sem permissão e erros</h2>
+  <p class="note">O mesmo formato em todos: um glifo, uma frase do que está acontecendo, uma frase de como resolver e uma ação.</p></div>
+  <div class="fix"><span>M11</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-music"/></svg></div><b>O Spotify está fechado</b><span>Abra o Spotify para ver o que toca aqui.</span><button class="txtbtn">Abrir o Spotify</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-cal"/></svg></div><b>Falta permissão da agenda</b><span>O macOS precisa liberar o acesso ao calendário.</span><button class="txtbtn p">Conceder permissão</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-ci"/></svg></div><b>GitHub sem login</b><span>Entre pelo gh no terminal: gh auth login.</span><button class="txtbtn">Copiar o comando</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-notes"/></svg></div><b>Nenhuma nota ainda</b><span>Crie uma com ⌘N ou peça ao Claude.</span><button class="txtbtn p">Nova nota</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-ci"/></svg></div><b>Azure DevOps sem login</b><span>Entre com az login e escolha a organização e o projeto.</span><button class="txtbtn">Copiar o comando</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg class="sico"><use href="#s-err"/></svg></div><b>Não consegui consultar o GitHub</b><span>Sem rede. Tento de novo em 30 s.</span><button class="txtbtn">Tentar agora</button></div></div>
+    <div class="stagebox" style="padding:14px"><div class="empty"><div class="g"><svg width="16" height="16"><use href="#m-agents"/></svg></div><b>Nenhum agente rodando</b><span>Abra o Claude pelo Filchr para responder daqui.</span><button class="txtbtn">Copiar o comando</button></div></div>
+  </div>
+</section>
+
+<!-- ============ MAPA ============ -->
+<section id="mapa">
+  <div><div class="eyebrow">Resumo</div><h2>De cada ponto da revisão à solução</h2></div>
+  <div class="tw"><table>
+    <tr><th>Ponto</th><th>O que mudou</th><th>Tela</th></tr>
+    <tr><td class="id">E1 · M2</td><td>Quatro estados com cor; identidade de agente em glifo neutro.</td><td><a href="#t1">1</a></td></tr>
+    <tr><td class="id">E2</td><td>Cada estado tem uma forma própria, testada em tons de cinza.</td><td><a href="#t1">1</a>, <a href="#t4">4</a></td></tr>
+    <tr><td class="id">E3 · M3</td><td>Botões do mesmo tamanho e bem afastados, atalhos, agente à vista, fila "1 de 2", "sempre permitir".</td><td><a href="#t3">3</a></td></tr>
+    <tr><td class="id">E4</td><td>Rótulos 5h e 7d, neutro até 85%, dica "reinicia em".</td><td><a href="#t1">1</a>, <a href="#t4">4</a></td></tr>
+    <tr><td class="id">E5 · E6</td><td>Cabeçalho único; "Agora" no lugar de "Mesclado".</td><td><a href="#t4">4</a></td></tr>
+    <tr><td class="id">E7</td><td>Colunas fixas: tempo relativo e uma ação principal.</td><td><a href="#t4">4</a></td></tr>
+    <tr><td class="id">E8</td><td>Player com título em duas linhas e controles à direita (cartão Música da aba Agora).</td><td><a href="#t4">4</a></td></tr>
+    <tr><td class="id">E9</td><td>Asa esquerda com glifo e contagem de sessões.</td><td><a href="#t2">2</a></td></tr>
+    <tr><td class="id">M1</td><td>Asas de 56 pt; alertas ricos viram cartão.</td><td><a href="#t2">2</a>, <a href="#t3">3</a></td></tr>
+    <tr><td class="id">M4</td><td>Menu de envio mostra quem não pode receber, com o motivo.</td><td><a href="#t5">5</a></td></tr>
+    <tr><td class="id">M5</td><td>Pedido de lembrete do Claude como cartão de alerta.</td><td><a href="#t3">3</a>, <a href="#t6">6</a></td></tr>
+    <tr><td class="id">M6 · M7</td><td>Telas em 460 pt, com os componentes e as fontes do app.</td><td>todas</td></tr>
+    <tr><td class="id">M8</td><td>Indicador "+N" na asa quando há mais alertas.</td><td><a href="#t2">2</a></td></tr>
+    <tr><td class="id">M9</td><td>Atalho configurável com aviso de conflito; modo sem notch simulável.</td><td><a href="#t8">8</a>, <a href="#t9">9</a></td></tr>
+    <tr><td class="id">M10</td><td>Prévia do log com destino e segredos ocultados.</td><td><a href="#t7">7</a></td></tr>
+    <tr><td class="id">M11</td><td>Estados vazios, sem permissão e de erro no mesmo formato.</td><td><a href="#t10">10</a></td></tr>
+    <tr><td class="id">M12</td><td>Abas com dica, "Agora" com rótulo fixo, indicador por forma.</td><td><a href="#t4">4</a></td></tr>
+  </table></div>
+  <p class="note">Os glifos de Codex e Gemini são provisórios: a identidade final deve respeitar as regras de marca de cada empresa. Ficou de fora o movimento entre estados, que se define melhor no protótipo em código.</p>
+</section>
+</main>
+
+<script>
+const svg=(id,cls,st)=>`<svg class="sico ${cls||""}" ${st?`style="${st}"`:""}><use href="#${id}"/></svg>`;
+
+/* ----- tela 2: pílula fechada ----- */
+const LEFT=`<span style="color:#aab0bb;display:flex">${svg("g-claude","","width:14px;height:14px")}</span><span class="mono" style="font-size:11.5px">3</span>`;
+const SC={
+ approval:{t:"Aprovação (2 na fila)",r:`${svg("s-need")}<span class="mono" style="font-size:11.5px">2</span>`,more:"+1"},
+ error:{t:"Erro de CI",r:`${svg("s-err")}`,more:"+1"},
+ meeting:{t:"Reunião em 12 min",r:`<svg class="sico" style="color:#c9ced8"><use href="#m-cal"/></svg><span class="mono" style="font-size:11px">12m</span>`,more:""},
+ done:{t:"Concluído",r:`${svg("s-done")}<span class="mono" style="font-size:11.5px">1</span>`,more:""},
+ music:{t:"Música",r:`<span class="bars"><i style="height:55%"></i><i style="height:100%"></i><i style="height:40%"></i><i style="height:75%"></i></span>`,more:""},
+ usage:{t:"Nada urgente",r:`<span class="mono" style="font-size:11.5px;color:#9aa0ad">62%</span>`,more:""}
+};
+const PRIO=["Pedido de aprovação (fixo)","Erro de CI ou de agente","Reunião em menos de 15 min","Concluído e ainda não visto","Música","Uso do limite"];
+const KEYS=["approval","error","meeting","done","music","usage"];
+let sc="approval";
+function drawClosed(){
+  const s=SC[sc];
+  document.getElementById("closed").innerHTML=`<div class="w">${LEFT}</div><div class="notch"></div><div class="w r">${s.r}${s.more?`<span class="more">${s.more}</span>`:""}</div>`;
+  document.getElementById("scen").innerHTML=KEYS.map(k=>`<button class="chip" aria-pressed="${k===sc}" data-k="${k}">${SC[k].t}</button>`).join("");
+  document.getElementById("prio").innerHTML=PRIO.map((p,i)=>`<li${KEYS[i]===sc?' style="color:var(--claude)"':""}>${p}</li>`).join("");
+  document.querySelectorAll("#scen .chip").forEach(b=>b.onclick=()=>{sc=b.dataset.k;drawClosed()});
+}
+drawClosed();
+
+/* ----- tela 4: pílula aberta ----- */
+const TAB={now:["m-now","Agora"],agents:["m-agents","Agentes"],music:["m-music","Música"],notes:["m-notes","Notas"],cal:["m-cal","Agenda"],ci:["m-ci","CI"]};
+const ORDER=["now","agents","music","notes","cal","ci"];
+const NEEDS={agents:true,ci:"err"};   // quais abas têm algo que pede você
+const ag=(g,n)=>`<span class="ag"><svg><use href="#${g}"/></svg>${n}</span>`;
+const yesno=`<div class="actions" style="gap:12px"><div><button class="circ no" aria-label="Negar">✕</button></div><div><button class="circ yes" aria-label="Aprovar">✓</button></div></div>`;
+const R={
+ need:(t,a,d,act)=>`<div class="r need"><span>${svg("s-need")}</span><div style="min-width:0"><div class="t">${t}${a}</div><div class="d">${d}</div></div>${act}</div>`,
+ row:(ico,t,a,d,tm,act)=>`<div class="r"><span>${ico}</span><div style="min-width:0"><div class="t">${t}${a||""}</div><div class="d">${d}</div></div>${act||`<span class="tm">${tm||""}</span>`}</div>`
+};
+const V={
+ agents:()=>[
+   R.need("agent-notch",ag("g-claude","Claude"),"Bash: npm test -- --watch=false",yesno),
+   R.need("api-gateway",ag("g-codex","Codex"),"2º na fila · escrever em src/auth.ts",`<span class="tm">na fila</span>`),
+   R.row(svg("s-work","work"),"landing-page",ag("g-claude","Claude"),"Edit: Hero.tsx","há 31 min"),
+   R.row(svg("s-done"),"docs-site",ag("g-gemini","Gemini"),"Concluído · 14 testes passando","agora"),
+   R.need("acme-app",ag("g-claude","Claude"),"Responda no terminal",`<button class="txtbtn">Abrir terminal</button>`)
+ ].join(""),
+ music:()=>`<div class="r" style="grid-template-columns:38px 1fr auto;padding:12px"><span class="cov"></span><div><div class="t">Stop Playing With Me</div><div class="d" style="font-family:-apple-system,system-ui">Tyler, The Creator</div></div><span style="display:flex;gap:12px;align-items:center;color:#c9ced8;font-size:16px">⏮<span style="background:#fff;color:#000;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:14px">⏸</span>⏭</span></div>
+   <div style="padding:4px 4px 0"><div style="height:3px;background:#2a2d33;border-radius:2px"><div style="width:62%;height:100%;background:#fff;border-radius:2px"></div></div><div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:#7d838f;margin-top:4px"><span>1:24</span><span>2:13</span></div></div>`,
+ notes:()=>[
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg>`,"Rodar migração só depois do deploy",ag("g-claude","Claude"),"fixada · sem prazo",""),
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg>`,"Ligar para o contador sobre a nota","","você · 18:10","expira em 2 h"),
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg>`,"Atalho global para abrir notas","","você · ontem",""),
+   `<div class="r" style="grid-template-columns:1fr auto;color:#6b7280"><span>Apagadas recentemente</span><span class="tm">2 · guardadas por 7 dias</span></div>`,
+   `<div class="r" style="grid-template-columns:1fr auto;color:#8f949e"><span>+ Nova nota</span><span class="key">⌘N</span></div>`].join(""),
+ cal:()=>[
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-cal"/></svg>`,"Daily do time · 10:00","","começa em 12 min · Meet","",`<button class="txtbtn p">Entrar</button>`),
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-cal"/></svg>`,"Revisão de PR · 11:30","","Meet","em 2 h"),
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-notes"/></svg>`,"Enviar relatório",ag("g-claude","Claude"),"lembrete · 17:00","")].join(""),
+ ci:()=>[
+   R.need("acme-app · PR #512",ag("m-ci","Azure DevOps"),"Pipeline aguardando aprovação do ambiente prod",`<button class="txtbtn">Abrir no Azure</button>`),
+   R.row(svg("s-err"),"filchr · PR #42",ag("m-ci","GitHub"),"<span class='chk'>build ok</span> <span class='chk'>testes ok</span> <span class='chk' style='color:var(--bad);border-color:#5a2a2a'>lint falhou</span>","",`<button class="txtbtn p">Enviar ao Claude…</button>`),
+   R.row(svg("s-work","work"),"api-pedidos · PR #118",ag("m-ci","Azure DevOps"),"<span class='chk'>build ok</span> <span class='chk'>testes…</span> <span class='chk'>deploy</span>","há 2 min"),
+   R.row(svg("s-done"),"docs · main",ag("m-ci","GitHub"),"build e publicação ok","há 3 h")].join(""),
+ now:()=>[
+   R.need("agent-notch",ag("g-claude","Claude"),"Bash: npm test -- --watch=false",yesno),
+   R.row(svg("s-err"),"filchr · PR #42 · lint falhou","","feat/notes-module","há 4 min",`<button class="txtbtn p">Ver</button>`),
+   R.row(`<svg class="sico" style="color:#c9ced8"><use href="#m-cal"/></svg>`,"Daily do time · 10:00","","começa em 12 min","",`<button class="txtbtn p">Entrar</button>`),
+   R.row(svg("s-done"),"docs-site",ag("g-gemini","Gemini"),"Concluído · 14 testes passando","agora"),
+   R.row(`<span class="cov" style="width:18px;height:18px;border-radius:4px;display:block"></span>`,"Stop Playing With Me","","Tyler, The Creator · 1:24 de 2:13","")].join("")
+};
+let tab="now";
+function drawOpen(){
+  const el=document.getElementById("open");
+  const tabs=ORDER.map(k=>{const pin=NEEDS[k]?`<span class="pin">${svg(NEEDS[k]==="err"?"s-err":"s-need","","width:9px;height:9px")}</span>`:"";
+    return `<button class="tab" role="tab" aria-selected="${k===tab}" data-k="${k}" title="${TAB[k][1]}"><svg width="16" height="16"><use href="#${TAB[k][0]}"/></svg><span class="lb">${TAB[k][1]}</span>${k===tab?"":pin}</button>`}).join("");
+  el.innerHTML=`<div class="hdr"><div class="hl"><span style="color:#aab0bb;display:flex">${svg("g-claude","","width:16px;height:16px")}</span>4 sessões<span class="gear"><svg width="13" height="13"><use href="#m-gear"/></svg></span></div><div></div>
+   <div class="hr"><div class="meter">5h <i><b style="width:62%"></b></i> 62%</div><div class="meter">7d <i><b style="width:43%"></b></i> 43%</div></div></div>
+   <div class="tabs" role="tablist">${tabs}</div><div class="body">${V[tab]()}</div>`;
+  el.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.k;drawOpen()});
+}
+drawOpen();
+</script>
